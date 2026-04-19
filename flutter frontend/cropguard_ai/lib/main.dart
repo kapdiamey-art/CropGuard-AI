@@ -4,6 +4,8 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:io';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 void main() {
   runApp(const MyApp());
@@ -566,35 +568,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
 
-  static final List<LocationData> _data = [
-    LocationData(19.0760, 72.8777, 'Mumbai', 'Leaf Blight'),
-    LocationData(18.5204, 73.8567, 'Pune', 'Powdery Mildew'),
-    LocationData(19.0760, 72.8777, 'Mumbai', 'Rust'),
-  ];
-
-  static final List<Disease> _diseases = [
-    Disease(
-      'Leaf Blight',
-      'Remove infected leaves and apply fungicide',
-      'Mancozeb',
-      '2g per liter',
-      'Early morning',
-    ),
-    Disease(
-      'Powdery Mildew',
-      'Spray sulfur-based fungicide',
-      'Sulfur',
-      '1g per liter',
-      'Evening',
-    ),
-    Disease(
-      'Rust',
-      'Apply copper fungicide',
-      'Copper Oxychloride',
-      '3g per liter',
-      'Midday',
-    ),
-  ];
+  final List<LocationData> _data = [];
 
   final List<String> _messages = [];
 
@@ -618,20 +592,93 @@ class _MainScreenState extends State<MainScreen> {
               children: [
                 CircularProgressIndicator(),
                 SizedBox(width: 20),
-                Expanded(child: Text("Simulating Image Analysis...")),
+                Expanded(child: Text("Analyzing Image with AI...")),
               ],
             ),
           );
         },
       );
 
-      // Simulate AI processing delay
-      await Future.delayed(const Duration(seconds: 2));
+      Disease? disease;
+
+      try {
+        final bytes = await File(image.path).readAsBytes();
+        final base64Image = base64Encode(bytes);
+
+        final url = Uri.parse('http://192.168.18.242:11434/api/generate');
+        final response = await http.post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            "model": "gemma4",
+            "prompt": "You are an expert Plant Pathologist.\n\nAnalyze the following image for crop diseases.\n\nRespond ONLY in JSON format:\n{\n  \"disease\": \"\",\n  \"confidence\": 0.0,\n  \"severity\": \"\",\n  \"treatment\": \"\",\n  \"chemical\": \"\",\n  \"dosage\": \"\",\n  \"application_timing\": \"\",\n  \"prevention\": \"\",\n  \"spread_risk\": \"\",\n  \"symptoms\": [\"\"],\n  \"next_steps\": [\"\"]\n}\n\nKeep responses short and practical. Return ONLY valid JSON. No explanation, no extra text.",
+            "images": [base64Image],
+            "stream": false
+          }),
+        );
+
+        if (response.statusCode == 200) {
+          final jsonResponse = jsonDecode(response.body);
+          final responseText = jsonResponse['response'] as String;
+          
+          final jsonStart = responseText.indexOf('{');
+          final jsonEnd = responseText.lastIndexOf('}') + 1;
+          
+          if (jsonStart != -1 && jsonEnd != -1) {
+            final parsedData = jsonDecode(responseText.substring(jsonStart, jsonEnd));
+            disease = Disease(
+              name: parsedData['disease']?.toString() ?? 'Unknown Disease',
+              treatment: parsedData['treatment']?.toString() ?? 'No treatment specified',
+              chemical: parsedData['chemical']?.toString() ?? 'No chemical specified',
+              dosage: parsedData['dosage']?.toString() ?? 'No dosage specified',
+              timing: parsedData['application_timing']?.toString() ?? 'No timing specified',
+              confidence: (parsedData['confidence'] is num) ? parsedData['confidence'].toDouble() : 0.0,
+              severity: parsedData['severity']?.toString() ?? 'Unknown',
+              prevention: parsedData['prevention']?.toString() ?? 'No prevention specified',
+              spreadRisk: parsedData['spread_risk']?.toString() ?? 'Unknown',
+              symptoms: parsedData['symptoms'] != null ? List<String>.from(parsedData['symptoms']) : [],
+              nextSteps: parsedData['next_steps'] != null ? List<String>.from(parsedData['next_steps']) : [],
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint("API Error: $e");
+      }
 
       // Close the dialog
       if (mounted) Navigator.pop(context);
 
-      Disease disease = _diseases[0]; // Fallback to mock
+      if (disease == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to analyze image.')));
+        }
+        return;
+      }
+
+      // Fetch location to map it dynamically
+      double lat = 19.0760;
+      double lng = 72.8777;
+      
+      try {
+        bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (serviceEnabled) {
+          LocationPermission permission = await Geolocator.checkPermission();
+          if (permission == LocationPermission.denied) {
+            permission = await Geolocator.requestPermission();
+          }
+          if (permission == LocationPermission.whileInUse || permission == LocationPermission.always) {
+            Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.medium);
+            lat = position.latitude;
+            lng = position.longitude;
+          }
+        }
+      } catch (locErr) {
+        debugPrint("Location err: $locErr");
+      }
+
+      setState(() {
+        _data.add(LocationData(lat, lng, 'My Farm', disease!.name));
+      });
 
       if (mounted) {
         Navigator.push(
@@ -639,7 +686,7 @@ class _MainScreenState extends State<MainScreen> {
           MaterialPageRoute(
             builder: (context) => AnalysisScreen(
               imagePath: image.path,
-              disease: disease,
+              disease: disease!,
               onChat: _addMessage,
             ),
           ),
@@ -691,7 +738,7 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     List<Widget> widgetOptions = <Widget>[
-      HomeScreen(onUpload: _uploadImage, onNavigate: _onItemTapped),
+      HomeScreen(onUpload: _uploadImage, onNavigate: _onItemTapped, data: _data),
       HeatmapScreen(data: _data),
       GraphScreen(data: _data),
       ChatScreen(messages: _messages, onSend: _addMessage),
@@ -764,8 +811,26 @@ class Disease {
   final String chemical;
   final String dosage;
   final String timing;
+  final double confidence;
+  final String severity;
+  final String prevention;
+  final String spreadRisk;
+  final List<String> symptoms;
+  final List<String> nextSteps;
 
-  Disease(this.name, this.treatment, this.chemical, this.dosage, this.timing);
+  Disease({
+    required this.name,
+    required this.treatment,
+    required this.chemical,
+    required this.dosage,
+    required this.timing,
+    required this.confidence,
+    required this.severity,
+    required this.prevention,
+    required this.spreadRisk,
+    required this.symptoms,
+    required this.nextSteps,
+  });
 }
 
 class LocationData {
@@ -780,15 +845,20 @@ class LocationData {
 class HomeScreen extends StatelessWidget {
   final VoidCallback onUpload;
   final Function(int) onNavigate;
+  final List<LocationData> data;
 
   const HomeScreen({
     super.key,
     required this.onUpload,
     required this.onNavigate,
+    required this.data,
   });
 
   @override
   Widget build(BuildContext context) {
+    int totalCrops = data.length;
+    int diseaseCount = data.where((d) => d.disease.toLowerCase() != 'healthy' && d.disease.toLowerCase() != 'none').length;
+    int healthyCount = totalCrops - diseaseCount;
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -847,7 +917,7 @@ class HomeScreen extends StatelessWidget {
                   child: _StatCard(
                     icon: Icons.grass,
                     label: 'Total Crops',
-                    value: '5',
+                    value: totalCrops.toString(),
                     color: Colors.green,
                   ),
                 ),
@@ -856,7 +926,7 @@ class HomeScreen extends StatelessWidget {
                   child: _StatCard(
                     icon: Icons.warning,
                     label: 'Diseases',
-                    value: '1',
+                    value: diseaseCount.toString(),
                     color: Colors.orange,
                   ),
                 ),
@@ -865,7 +935,7 @@ class HomeScreen extends StatelessWidget {
                   child: _StatCard(
                     icon: Icons.check_circle,
                     label: 'Healthy',
-                    value: '4',
+                    value: healthyCount.toString(),
                     color: Colors.green,
                   ),
                 ),
@@ -1132,6 +1202,18 @@ class AnalysisScreen extends StatelessWidget {
     required this.onChat,
   });
 
+  Color _getSeverityColor() {
+    switch (disease.severity.toLowerCase()) {
+      case 'low':
+        return Colors.green;
+      case 'high':
+        return Colors.red;
+      case 'medium':
+      default:
+        return Colors.amber;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1151,109 +1233,173 @@ class AnalysisScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Analysis Result Card
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Disease Detection Result
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Colors.red[400]!, Colors.orange[400]!],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                  // Disease + Confidence + Severity
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          disease.name,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _getSeverityColor().withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: _getSeverityColor()),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.circle, color: _getSeverityColor(), size: 12),
+                            const SizedBox(width: 6),
+                            Text(
+                              disease.severity.toUpperCase(),
+                              style: TextStyle(
+                                color: _getSeverityColor(),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  
+                  // Confidence Bar
+                  const Text('AI Confidence', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: LinearProgressIndicator(
+                            value: disease.confidence,
+                            backgroundColor: Colors.grey[200],
+                            color: disease.confidence > 0.8 ? Colors.green : (disease.confidence > 0.5 ? Colors.amber : Colors.red),
+                            minHeight: 10,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '${(disease.confidence * 100).toStringAsFixed(0)}%',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Treatment Information
+                  const Text('Treatment Plan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  _TreatmentCard(icon: Icons.medical_services, title: 'Treatment', description: disease.treatment, color: Colors.blue),
+                  const SizedBox(height: 10),
+                  _TreatmentCard(icon: Icons.science, title: 'Chemical Solution', description: disease.chemical, color: Colors.purple),
+                  const SizedBox(height: 10),
+                  _TreatmentCard(icon: Icons.scale, title: 'Dosage', description: disease.dosage, color: Colors.green),
+                  const SizedBox(height: 10),
+                  _TreatmentCard(icon: Icons.schedule, title: 'Application Timing', description: disease.timing, color: Colors.orange),
+                  const SizedBox(height: 24),
+
+                  // Why this diagnosis?
+                  if (disease.symptoms.isNotEmpty) ...[
+                    const Text('Why this diagnosis?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: disease.symptoms.map((symptom) => Chip(
+                        label: Text(symptom, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        backgroundColor: Colors.red[50],
+                        side: BorderSide(color: Colors.red[200]!),
+                      )).toList(),
                     ),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // Risk Level
+                  Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.orange[50],
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.orange[200]!),
+                    ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.3),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.warning,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        ),
+                        const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
                         const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Disease Detected',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.white70,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                disease.name,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        const Text('Spread Risk: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text(disease.spreadRisk, style: const TextStyle(fontSize: 16, color: Colors.orange, fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
 
-                  // Treatment Information
-                  const Text(
-                    'Treatment Plan',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
+                  // Next Steps
+                  if (disease.nextSteps.isNotEmpty) ...[
+                    const Text('Next Steps', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                     const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey[200]!),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: disease.nextSteps.map((step) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8.0),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(step, style: const TextStyle(fontSize: 14))),
+                            ],
+                          ),
+                        )).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
 
-                  // Treatment Card
-                  _TreatmentCard(
-                    icon: Icons.medical_services,
-                    title: 'Treatment',
-                    description: disease.treatment,
-                    color: Colors.blue,
+                  // Prevention Tips
+                  const Text('Prevention', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.blue[50],
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.blue[200]!),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.shield, color: Colors.blue, size: 28),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(disease.prevention, style: const TextStyle(fontSize: 14))),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-
-                  // Chemical Card
-                  _TreatmentCard(
-                    icon: Icons.science,
-                    title: 'Chemical Solution',
-                    description: disease.chemical,
-                    color: Colors.purple,
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Dosage Card
-                  _TreatmentCard(
-                    icon: Icons.scale,
-                    title: 'Dosage',
-                    description: disease.dosage,
-                    color: Colors.green,
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Timing Card
-                  _TreatmentCard(
-                    icon: Icons.schedule,
-                    title: 'Application Timing',
-                    description: disease.timing,
-                    color: Colors.orange,
-                  ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 32),
 
                   // Ask Chatbot Button
                   SizedBox(
@@ -1262,27 +1408,14 @@ class AnalysisScreen extends StatelessWidget {
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green[600],
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                ChatScreen(messages: [], onSend: onChat),
-                          ),
-                        );
+                        Navigator.push(context, MaterialPageRoute(builder: (context) => ChatScreen(messages: [], onSend: onChat)));
                       },
                       icon: const Icon(Icons.chat),
-                      label: const Text(
-                        'Ask AI Chatbot',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      label: const Text('Ask AI Chatbot', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -1294,25 +1427,23 @@ class AnalysisScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: Colors.green[600]!, width: 2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
+                      onPressed: () => Navigator.pop(context),
                       icon: Icon(Icons.arrow_back, color: Colors.green[600]),
-                      label: Text(
-                        'Go Back',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.green[600],
-                        ),
-                      ),
+                      label: Text('Go Back', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green[600])),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
+                  
+                  // Disclaimer
+                  const Center(
+                    child: Text(
+                      'AI-based prediction. Verify with local expert.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey, fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                  const SizedBox(height: 30),
                 ],
               ),
             ),
