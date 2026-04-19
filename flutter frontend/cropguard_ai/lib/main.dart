@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:geolocator/geolocator.dart';
 import 'dart:io';
 
 void main() {
@@ -25,7 +26,10 @@ class MyApp extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
         ),
       ),
       home: const AuthScreen(),
@@ -60,9 +64,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _navigateToHome(User user) {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (context) => MainScreen(user: user),
-      ),
+      MaterialPageRoute(builder: (context) => MainScreen(user: user)),
     );
   }
 
@@ -70,8 +72,14 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: isLogin
-          ? LoginPage(onToggle: _toggleAuthMode, onLoginSuccess: _navigateToHome)
-          : RegisterPage(onToggle: _toggleAuthMode, onRegisterSuccess: _navigateToHome),
+          ? LoginPage(
+              onToggle: _toggleAuthMode,
+              onLoginSuccess: _navigateToHome,
+            )
+          : RegisterPage(
+              onToggle: _toggleAuthMode,
+              onRegisterSuccess: _navigateToHome,
+            ),
     );
   }
 }
@@ -118,10 +126,7 @@ class _LoginPageState extends State<LoginPage> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Colors.green[700]!,
-            Colors.green[400]!,
-          ],
+          colors: [Colors.green[700]!, Colors.green[400]!],
         ),
       ),
       child: SingleChildScrollView(
@@ -165,10 +170,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 5),
               const Text(
                 'Smart Farming Solution',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.white70,
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.white70),
               ),
               const SizedBox(height: 50),
               // Login Form
@@ -205,7 +207,9 @@ class _LoginPageState extends State<LoginPage> {
                         prefixIconColor: Colors.green[700],
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
                             color: Colors.green[700],
                           ),
                           onPressed: () {
@@ -259,10 +263,7 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   const Text(
                     "Don't have an account? ",
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                   GestureDetector(
                     onTap: widget.onToggle,
@@ -337,10 +338,7 @@ class _RegisterPageState extends State<RegisterPage> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Colors.green[700]!,
-            Colors.green[400]!,
-          ],
+          colors: [Colors.green[700]!, Colors.green[400]!],
         ),
       ),
       child: SingleChildScrollView(
@@ -384,10 +382,7 @@ class _RegisterPageState extends State<RegisterPage> {
               const SizedBox(height: 5),
               const Text(
                 'Create Your Farming Account',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.white70,
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.white70),
               ),
               const SizedBox(height: 30),
               // Registration Form
@@ -443,7 +438,9 @@ class _RegisterPageState extends State<RegisterPage> {
                         prefixIconColor: Colors.green[700],
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
                             color: Colors.green[700],
                           ),
                           onPressed: () {
@@ -474,12 +471,15 @@ class _RegisterPageState extends State<RegisterPage> {
                         prefixIconColor: Colors.green[700],
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                            _obscureConfirmPassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
                             color: Colors.green[700],
                           ),
                           onPressed: () {
                             setState(() {
-                              _obscureConfirmPassword = !_obscureConfirmPassword;
+                              _obscureConfirmPassword =
+                                  !_obscureConfirmPassword;
                             });
                           },
                         ),
@@ -528,10 +528,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 children: [
                   const Text(
                     'Already have an account? ',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                   GestureDetector(
                     onTap: widget.onToggle,
@@ -576,9 +573,27 @@ class _MainScreenState extends State<MainScreen> {
   ];
 
   static final List<Disease> _diseases = [
-    Disease('Leaf Blight', 'Remove infected leaves and apply fungicide', 'Mancozeb', '2g per liter', 'Early morning'),
-    Disease('Powdery Mildew', 'Spray sulfur-based fungicide', 'Sulfur', '1g per liter', 'Evening'),
-    Disease('Rust', 'Apply copper fungicide', 'Copper Oxychloride', '3g per liter', 'Midday'),
+    Disease(
+      'Leaf Blight',
+      'Remove infected leaves and apply fungicide',
+      'Mancozeb',
+      '2g per liter',
+      'Early morning',
+    ),
+    Disease(
+      'Powdery Mildew',
+      'Spray sulfur-based fungicide',
+      'Sulfur',
+      '1g per liter',
+      'Evening',
+    ),
+    Disease(
+      'Rust',
+      'Apply copper fungicide',
+      'Copper Oxychloride',
+      '3g per liter',
+      'Midday',
+    ),
   ];
 
   final List<String> _messages = [];
@@ -603,7 +618,7 @@ class _MainScreenState extends State<MainScreen> {
               children: [
                 CircularProgressIndicator(),
                 SizedBox(width: 20),
-                Expanded(child: Text("Analyzing crop with AI...")),
+                Expanded(child: Text("Simulating Image Analysis...")),
               ],
             ),
           );
@@ -612,11 +627,12 @@ class _MainScreenState extends State<MainScreen> {
 
       // Simulate AI processing delay
       await Future.delayed(const Duration(seconds: 2));
-      
+
       // Close the dialog
       if (mounted) Navigator.pop(context);
 
-      Disease disease = _diseases[0];
+      Disease disease = _diseases[0]; // Fallback to mock
+
       if (mounted) {
         Navigator.push(
           context,
@@ -642,16 +658,24 @@ class _MainScreenState extends State<MainScreen> {
       if (!mounted) return;
       setState(() {
         _messages.removeLast(); // Remove 'Bot is typing...'
-        String botReply = "I'm still learning about farming. Could you provide a clearer photo or more details?";
+        String botReply =
+            "I'm still learning about farming. Could you provide a clearer photo or more details?";
         String lowerMsg = message.toLowerCase();
         if (lowerMsg.contains('water') || lowerMsg.contains('irrigation')) {
-          botReply = "For current conditions, water your crops early morning to reduce evaporation and fungal diseases.";
-        } else if (lowerMsg.contains('rust') || lowerMsg.contains('blight') || lowerMsg.contains('mildew')) {
-          botReply = "This looks like a fungal infection. Please check the Treatment Plan section for exact fungicide dosage.";
+          botReply =
+              "For current conditions, water your crops early morning to reduce evaporation and fungal diseases.";
+        } else if (lowerMsg.contains('rust') ||
+            lowerMsg.contains('blight') ||
+            lowerMsg.contains('mildew')) {
+          botReply =
+              "This looks like a fungal infection. Please check the Treatment Plan section for exact fungicide dosage.";
         } else if (lowerMsg.contains('hello') || lowerMsg.contains('hi')) {
-          botReply = "Hello! I am CropGuard AI. How can I help you with your crops today?";
-        } else if (lowerMsg.contains('fertilizer') || lowerMsg.contains('npk')) {
-          botReply = "Based on general needs, a balanced NPK fertilizer works best. Ensure soil testing before application.";
+          botReply =
+              "Hello! I am CropGuard AI. How can I help you with your crops today?";
+        } else if (lowerMsg.contains('fertilizer') ||
+            lowerMsg.contains('npk')) {
+          botReply =
+              "Based on general needs, a balanced NPK fertilizer works best. Ensure soil testing before application.";
         }
         _messages.add('Bot: $botReply');
       });
@@ -685,10 +709,7 @@ class _MainScreenState extends State<MainScreen> {
                   child: const Text('Profile'),
                   onTap: () => _showProfileDialog(),
                 ),
-                PopupMenuItem(
-                  child: const Text('Logout'),
-                  onTap: _logout,
-                ),
+                PopupMenuItem(child: const Text('Logout'), onTap: _logout),
               ],
             ),
           ),
@@ -696,23 +717,13 @@ class _MainScreenState extends State<MainScreen> {
       ),
       body: widgetOptions.elementAt(_selectedIndex),
       bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        unselectedItemColor: Colors.grey,
         items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.map),
-            label: 'Heatmap',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.bar_chart),
-            label: 'Graphs',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.chat),
-            label: 'Chat',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.map), label: 'Heatmap'),
+          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Graphs'),
+          BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'Chat'),
         ],
         currentIndex: _selectedIndex,
         selectedItemColor: Colors.green,
@@ -770,7 +781,11 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onUpload;
   final Function(int) onNavigate;
 
-  const HomeScreen({super.key, required this.onUpload, required this.onNavigate});
+  const HomeScreen({
+    super.key,
+    required this.onUpload,
+    required this.onNavigate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -793,11 +808,7 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.sunny,
-                    size: 50,
-                    color: Colors.white,
-                  ),
+                  Icon(Icons.sunny, size: 50, color: Colors.white),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -814,10 +825,7 @@ class HomeScreen extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           'Your crops are healthy today',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.white70,
-                          ),
+                          style: TextStyle(fontSize: 14, color: Colors.white70),
                         ),
                       ],
                     ),
@@ -830,10 +838,7 @@ class HomeScreen extends StatelessWidget {
             // Quick Stats
             const Text(
               'Quick Stats',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Row(
@@ -888,11 +893,7 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.camera_alt,
-                    size: 60,
-                    color: Colors.white,
-                  ),
+                  Icon(Icons.camera_alt, size: 60, color: Colors.white),
                   const SizedBox(height: 12),
                   const Text(
                     'Upload Crop Photo',
@@ -906,10 +907,7 @@ class HomeScreen extends StatelessWidget {
                   Text(
                     'Scan your crops for disease detection',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white70,
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.white70),
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
@@ -931,9 +929,7 @@ class HomeScreen extends StatelessWidget {
                           SizedBox(width: 8),
                           Text(
                             'Choose Image',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -947,10 +943,7 @@ class HomeScreen extends StatelessWidget {
             // Features Section
             const Text(
               'Features',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             _FeatureCard(
@@ -1002,10 +995,7 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Water your crops early in the morning to reduce disease risk and maximize water absorption.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[700],
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                   ),
                 ],
               ),
@@ -1057,10 +1047,7 @@ class _StatCard extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 10,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 10, color: Colors.grey[600]),
           ),
         ],
       ),
@@ -1095,43 +1082,41 @@ class _FeatureCard extends StatelessWidget {
         ),
         padding: const EdgeInsets.all(12),
         child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.green[100],
-              borderRadius: BorderRadius.circular(12),
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.green[100],
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: Colors.green[600]),
             ),
-            child: Icon(icon, color: Colors.green[600]),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Icon(Icons.arrow_forward, color: Colors.grey[400]),
-        ],
+            Icon(Icons.arrow_forward, color: Colors.grey[400]),
+          ],
+        ),
       ),
-    ));
+    );
   }
 }
 
@@ -1150,21 +1135,18 @@ class AnalysisScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Disease Analysis'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Disease Analysis'), elevation: 0),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Image Section
-            SizedBox(
-              width: double.infinity,
-              height: 300,
+            AspectRatio(
+              aspectRatio: 4 / 3,
               child: Image.file(
                 File(imagePath),
                 fit: BoxFit.cover,
+                width: double.infinity,
               ),
             ),
             const SizedBox(height: 20),
@@ -1233,10 +1215,7 @@ class AnalysisScreen extends StatelessWidget {
                   // Treatment Information
                   const Text(
                     'Treatment Plan',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
 
@@ -1291,10 +1270,8 @@ class AnalysisScreen extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => ChatScreen(
-                              messages: [],
-                              onSend: onChat,
-                            ),
+                            builder: (context) =>
+                                ChatScreen(messages: [], onSend: onChat),
                           ),
                         );
                       },
@@ -1304,6 +1281,33 @@ class AnalysisScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Go Back Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.green[600]!, width: 2),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      icon: Icon(Icons.arrow_back, color: Colors.green[600]),
+                      label: Text(
+                        'Go Back',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green[600],
                         ),
                       ),
                     ),
@@ -1395,20 +1399,54 @@ class HeatmapScreen extends StatefulWidget {
 
 class _HeatmapScreenState extends State<HeatmapScreen> {
   late GoogleMapController mapController;
-
   final Set<Marker> _markers = {};
+  bool _locationPermissionGranted = false;
 
   @override
   void initState() {
     super.initState();
+    _initMarkers();
+    _determinePosition();
+  }
+
+  void _initMarkers() {
     for (var d in widget.data) {
       _markers.add(
         Marker(
           markerId: MarkerId('${d.lat}-${d.lng}'),
           position: LatLng(d.lat, d.lng),
-          infoWindow: InfoWindow(
-            title: d.disease,
-            snippet: d.taluka,
+          infoWindow: InfoWindow(title: d.disease, snippet: d.taluka),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+        ),
+      );
+    }
+  }
+
+  Future<void> _determinePosition() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) return;
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) return;
+    }
+
+    if (permission == LocationPermission.deniedForever) return;
+
+    Position position = await Geolocator.getCurrentPosition();
+    if (mounted) {
+      setState(() {
+        _locationPermissionGranted = true;
+      });
+      mapController.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(
+            target: LatLng(position.latitude, position.longitude),
+            zoom: 11,
           ),
         ),
       );
@@ -1426,6 +1464,8 @@ class _HeatmapScreenState extends State<HeatmapScreen> {
         zoom: 10,
       ),
       markers: _markers,
+      myLocationEnabled: _locationPermissionGranted,
+      myLocationButtonEnabled: _locationPermissionGranted,
     );
   }
 }
@@ -1437,59 +1477,198 @@ class GraphScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Simple bar chart of disease counts
-    Map<String, int> counts = {};
+    // Count diseases per location to estimate hotspots
+    Map<String, int> countsByLocation = {};
     for (var d in data) {
-      counts[d.disease] = (counts[d.disease] ?? 0) + 1;
+      countsByLocation[d.taluka] = (countsByLocation[d.taluka] ?? 0) + 1;
     }
 
-    List<BarChartGroupData> barGroups = [];
-    int i = 0;
-    counts.forEach((key, value) {
-      barGroups.add(
-        BarChartGroupData(
-          x: i,
-          barRods: [
-            BarChartRodData(
-              toY: value.toDouble(),
-              color: Colors.green,
-            ),
-          ],
-        ),
+    List<String> locations = countsByLocation.keys.toList();
+    List<FlSpot> spots = [];
+    for (int i = 0; i < locations.length; i++) {
+      spots.add(
+        FlSpot(i.toDouble(), countsByLocation[locations[i]]!.toDouble()),
       );
-      i++;
-    });
+    }
+
+    List<Color> gradientColors = [
+      Colors.deepOrange,
+      Colors.orange,
+      Colors.redAccent,
+    ];
+
+    double maxCases = countsByLocation.isEmpty
+        ? 5.0
+        : countsByLocation.values.reduce((a, b) => a > b ? a : b).toDouble() +
+              2.0;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Disease Analysis Graphs'),
-      ),
+      appBar: AppBar(title: const Text('Disease Hotspots Analysis')),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: BarChart(
-          BarChartData(
-            barTouchData: BarTouchData(
-              enabled: true,
-              touchTooltipData: BarTouchTooltipData(
-                getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                  return BarTooltipItem(
-                    '${counts.keys.elementAt(groupIndex)}\n${rod.toY.toInt()} cases',
-                    const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                  );
-                },
+        padding: const EdgeInsets.only(
+          right: 24.0,
+          left: 16.0,
+          top: 40.0,
+          bottom: 20.0,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.1),
+                blurRadius: 10,
+                spreadRadius: 2,
+                offset: const Offset(0, 4),
               ),
-            ),
-            barGroups: barGroups,
-            titlesData: FlTitlesData(
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  getTitlesWidget: (value, meta) {
-                    return Text(counts.keys.elementAt(value.toInt()));
-                  },
+            ],
+          ),
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Crop Issues per Location',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 30),
+              Expanded(
+                child: LineChart(
+                  LineChartData(
+                    gridData: FlGridData(
+                      show: true,
+                      drawVerticalLine: true,
+                      horizontalInterval: 1,
+                      verticalInterval: 1,
+                      getDrawingHorizontalLine: (value) => FlLine(
+                        color: Colors.grey.withOpacity(0.2),
+                        strokeWidth: 1,
+                      ),
+                      getDrawingVerticalLine: (value) => FlLine(
+                        color: Colors.grey.withOpacity(0.2),
+                        strokeWidth: 1,
+                      ),
+                    ),
+                    titlesData: FlTitlesData(
+                      show: true,
+                      rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 45,
+                          interval: 1,
+                          getTitlesWidget: (value, meta) {
+                            if (value.toInt() >= 0 &&
+                                value.toInt() < locations.length) {
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 8.0),
+                                child: Transform.rotate(
+                                  angle: -0.5,
+                                  child: Text(
+                                    locations[value.toInt()],
+                                    style: const TextStyle(
+                                      color: Colors.black87,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                            return const Text('');
+                          },
+                        ),
+                      ),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          interval: 1,
+                          reservedSize: 30,
+                          getTitlesWidget: (value, meta) {
+                            return Text(
+                              value.toInt().toString(),
+                              style: const TextStyle(
+                                color: Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    borderData: FlBorderData(
+                      show: true,
+                      border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                    ),
+                    minX: 0,
+                    maxX: locations.length > 1
+                        ? (locations.length - 1).toDouble()
+                        : 1.0,
+                    minY: 0,
+                    maxY: maxCases,
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: locations.isEmpty ? [const FlSpot(0, 0)] : spots,
+                        isCurved: true,
+                        gradient: LinearGradient(colors: gradientColors),
+                        barWidth: 4,
+                        isStrokeCapRound: true,
+                        dotData: FlDotData(
+                          show: true,
+                          getDotPainter: (spot, percent, barData, index) =>
+                              FlDotCirclePainter(
+                                radius: 6,
+                                color: Colors.white,
+                                strokeWidth: 3,
+                                strokeColor: Colors.deepOrange,
+                              ),
+                        ),
+                        belowBarData: BarAreaData(
+                          show: true,
+                          gradient: LinearGradient(
+                            colors: gradientColors
+                                .map((color) => color.withOpacity(0.3))
+                                .toList(),
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                        ),
+                      ),
+                    ],
+                    lineTouchData: LineTouchData(
+                      touchTooltipData: LineTouchTooltipData(
+                        tooltipBgColor: Colors.blueGrey[900]!,
+                        getTooltipItems: (touchedSpots) {
+                          return touchedSpots.map((LineBarSpot touchedSpot) {
+                            final textWidget =
+                                '${locations[touchedSpot.x.toInt()]}\n${touchedSpot.y.toInt()} Cases';
+                            return LineTooltipItem(
+                              textWidget,
+                              const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            );
+                          }).toList();
+                        },
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -1543,10 +1722,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('CropGuard AI Assistant'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('CropGuard AI Assistant'), elevation: 0),
       body: Column(
         children: [
           // Initial Message
@@ -1581,10 +1757,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     Text(
                       'I am here to help you with crop disease management',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey[600],
-                      ),
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                     ),
                   ],
                 ),
@@ -1599,13 +1772,21 @@ class _ChatScreenState extends State<ChatScreen> {
                 itemBuilder: (context, index) {
                   final message = widget.messages[index];
                   final isBot = message.startsWith('Bot:');
-                  final text = message.replaceFirst(isBot ? 'Bot: ' : 'Farmer: ', '');
+                  final text = message.replaceFirst(
+                    isBot ? 'Bot: ' : 'Farmer: ',
+                    '',
+                  );
 
                   return Align(
-                    alignment: isBot ? Alignment.centerLeft : Alignment.centerRight,
+                    alignment: isBot
+                        ? Alignment.centerLeft
+                        : Alignment.centerRight,
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         color: isBot ? Colors.grey[200] : Colors.green[500],
                         borderRadius: BorderRadius.circular(12),
@@ -1626,9 +1807,7 @@ class _ChatScreenState extends State<ChatScreen> {
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border(
-                top: BorderSide(color: Colors.grey[200]!),
-              ),
+              border: Border(top: BorderSide(color: Colors.grey[200]!)),
             ),
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -1644,7 +1823,10 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                       filled: true,
                       fillColor: Colors.grey[100],
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       hintStyle: TextStyle(color: Colors.grey[500]),
                     ),
                     onSubmitted: (_) => _sendMessage(),
